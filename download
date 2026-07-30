@@ -1,0 +1,41 @@
+import re
+from datetime import timedelta
+
+# все варианты окончаний ведут к одному и тому же множителю в секундах,
+# поэтому порядок проверки внутри одной "шкалы" не важен
+UNITS = {
+    "с": 1, "сек": 1, "секунда": 1, "секунды": 1, "секунд": 1,
+    "м": 60, "мин": 60, "минута": 60, "минуты": 60, "минут": 60,
+    "ч": 3600, "час": 3600, "часа": 3600, "часов": 3600,
+    "д": 86400, "день": 86400, "дня": 86400, "дней": 86400,
+    "н": 604800, "неделя": 604800, "недели": 604800, "недель": 604800,
+}
+
+_PATTERN = re.compile(r"^(\d+)\s*([а-яёА-ЯЁ]+)\.?$")
+
+
+def parse_duration(text: str):
+    """
+    Принимает строку вида "40 минут", "1 час", "2 дня".
+    Возвращает (timedelta, "человеческий текст") или None, если не распознано.
+    """
+    text = (text or "").strip()
+    match = _PATTERN.match(text)
+    if not match:
+        return None
+
+    amount_str, unit_raw = match.groups()
+    amount = int(amount_str)
+    unit_lower = unit_raw.lower()
+
+    seconds_per_unit = None
+    for key, seconds in UNITS.items():
+        if unit_lower == key or unit_lower.startswith(key):
+            seconds_per_unit = seconds
+            break
+
+    if seconds_per_unit is None:
+        return None
+
+    total_seconds = amount * seconds_per_unit
+    return timedelta(seconds=total_seconds), f"{amount} {unit_raw}"
